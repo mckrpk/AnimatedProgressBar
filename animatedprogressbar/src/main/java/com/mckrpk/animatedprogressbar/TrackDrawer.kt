@@ -11,24 +11,34 @@ internal open class TrackDrawer(private val listener: DrawingView, val attrs: Vi
     private lateinit var trackRect: RectF
     private var trackAnimator: ValueAnimator? = null
 
+    // Drawn part of the track, from 0 to 1. Not in pixels, so it survives a size change
+    private var trackFraction = 0f
+
     override fun onSizeChanged() {
         val lineTopY = attrs.drawRect.top + (attrs.drawRect.height() - attrs.lineWidth) / 2
         val lineBottomY = lineTopY + attrs.lineWidth
         trackRect = RectF(attrs.drawRect.left, lineTopY, attrs.drawRect.left, lineBottomY)
+        updateRect()
     }
 
-    override fun startAnimation(targetProgress: Float) {
+    private fun updateRect() {
+        trackRect.right = attrs.drawRect.left + trackFraction * attrs.drawRect.width()
+    }
+
+    override fun showProgress(targetProgress: Float, animate: Boolean) {
         trackAnimator?.cancel()
 
-        trackAnimator = ValueAnimator.ofFloat(attrs.drawRect.left, attrs.drawRect.right).apply {
+        trackAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = attrs.animDuration.toLong() / 2
             interpolator = DecelerateInterpolator(1f)
             addUpdateListener { animation ->
-                trackRect.right = animation.animatedValue as Float
+                trackFraction = animation.animatedValue as Float
+                updateRect()
                 listener.requestInvalidate()
             }
         }
         trackAnimator?.start()
+        if (!animate) trackAnimator?.end()
     }
 
     override fun draw(canvas: Canvas) {

@@ -14,11 +14,14 @@ internal class SnakeDrawer(private val listener: DrawingView, private val attrs:
     private lateinit var snakeClipPath: Path
     private lateinit var snakeTipRect: RectF
 
-    private val snakePoints = mutableListOf<MutablePoint>()
+    // Trail of the head, one point per animation frame. Points are fractions of the width and
+    // the amplitude, not pixels, so they survive a size change
+    private val snakePoints = mutableListOf<SnakePoint>()
     private var progressAnimator: ValueAnimator? = null
 
     private var middleY: Float = 0f
     private var longLine = true
+    private var targetProgress = 0f
 
     override fun onSizeChanged() {
         middleY = (attrs.drawRect.top + attrs.drawRect.bottom) / 2
@@ -34,27 +37,19 @@ internal class SnakeDrawer(private val listener: DrawingView, private val attrs:
         snakeClipPath = Path().apply {
             addRoundRect(trackRect, attrs.cornerRadius, attrs.cornerRadius, Path.Direction.CW)
         }
+        updatePath()
     }
 
-    override fun startAnimation(targetProgress: Float) {
+    override fun showProgress(targetProgress: Float, animate: Boolean) {
         val angleMax = 5f * PI.toFloat()
         val isInverse = Math.random() < 0.5
-        val progressFactor = min(max(ln(targetProgress + 0.2) + 1.5, 0.0), 1.0).toFloat()
-        val amplitudeMax = ((attrs.drawRect.height() / 2) - attrs.cornerRadius) * progressFactor
-        val targetLineWidth = targetProgress * attrs.drawRect.width()
-        var currentDrawProgress: Float
-
-        longLine = targetLineWidth > attrs.lineWidth
-
-        val progressRange = if (longLine) targetLineWidth - attrs.lineWidth else targetLineWidth
-        val xCoordStart = attrs.drawRect.left + (attrs.cornerRadius * if (longLine) 1 else -1)
 
         progressAnimator?.cancel()
         snakePoints.clear()
-        snakePath.reset()
+        this.targetProgress = targetProgress
+        updatePath()
 
         if (targetProgress == 0f) {
-            snakeTipRect = RectF(0.0f,0.0f,0.0f,0.0f)
             return
         }
 
@@ -62,40 +57,52 @@ internal class SnakeDrawer(private val listener: DrawingView, private val attrs:
             duration = attrs.animDuration.toLong()
             interpolator = DecelerateInterpolator(1f)
             addUpdateListener { animation ->
-                snakePath.rewind()
-                snakePath.moveTo(xCoordStart, middleY)
-
                 val angle = animation.animatedValue as Float
-                val animProgress = angle / angleMax
-
-                snakePoints.forEachIndexed { index, mutablePoint ->
-                    val positionFactor = index.toFloat() / snakePoints.size
-                    snakePath.lineTo(
-                        mutablePoint.x,
-                        middleY + mutablePoint.y * (1 - animProgress) * positionFactor
-                    )
-                }
-
-                currentDrawProgress = animProgress * progressRange
-
-                val xCoord = xCoordStart + currentDrawProgress
                 val sineValue = sin(if (isInverse) -1 * angle else angle)
-                val yVal = sineValue * amplitudeMax
-                val yCoord = middleY + yVal * (1 - animProgress)
-
-                snakePoints.add(MutablePoint(xCoord, yVal))
-                snakePath.lineTo(xCoord, yCoord)
-
-                snakeTipRect.top = yCoord - attrs.cornerRadius
-                snakeTipRect.bottom = yCoord + attrs.cornerRadius
-                snakeTipRect.left = xCoord - attrs.cornerRadius
-                snakeTipRect.right = xCoord + attrs.cornerRadius
-
+                snakePoints.add(SnakePoint(angle / angleMax, sineValue))
+                updatePath()
                 listener.requestInvalidate()
             }
         }
         progressAnimator?.start()
+        if (!animate) progressAnimator?.end()
+    }
 
+    /** Rebuilds the snake from [snakePoints] for the current size; the last point is the head. */
+    private fun updatePath() {
+        snakePath.rewind()
+        val head = snakePoints.lastOrNull()
+        if (head == null) {
+            snakeTipRect.setEmpty()
+            return
+        }
+
+        val progressFactor = min(max(ln(targetProgress + 0.2) + 1.5, 0.0), 1.0).toFloat()
+        val amplitudeMax = ((attrs.drawRect.height() / 2) - attrs.cornerRadius) * progressFactor
+        val targetLineWidth = targetProgress * attrs.drawRect.width()
+        longLine = targetLineWidth > attrs.lineWidth
+        val progressRange = if (longLine) targetLineWidth - attrs.lineWidth else targetLineWidth
+        val xCoordStart = attrs.drawRect.left + (attrs.cornerRadius * if (longLine) 1 else -1)
+        // The snake straightens as the animation goes on
+        val amplitude = amplitudeMax * (1 - head.progress)
+
+        snakePath.moveTo(xCoordStart, middleY)
+        snakePoints.forEachIndexed { index, point ->
+            val positionFactor = index.toFloat() / max(snakePoints.lastIndex, 1)
+            snakePath.lineTo(
+                xCoordStart + point.progress * progressRange,
+                middleY + point.sine * amplitude * positionFactor
+            )
+        }
+
+        val headX = xCoordStart + head.progress * progressRange
+        val headY = middleY + head.sine * amplitude
+        snakeTipRect.set(
+            headX - attrs.cornerRadius,
+            headY - attrs.cornerRadius,
+            headX + attrs.cornerRadius,
+            headY + attrs.cornerRadius
+        )
     }
 
     override fun draw(canvas: Canvas) {
@@ -117,5 +124,5 @@ internal class SnakeDrawer(private val listener: DrawingView, private val attrs:
     }
 
 
-    class MutablePoint(var x: Float, var y: Float)
+    private class SnakePoint(val progress: Float, val sine: Float)
 }

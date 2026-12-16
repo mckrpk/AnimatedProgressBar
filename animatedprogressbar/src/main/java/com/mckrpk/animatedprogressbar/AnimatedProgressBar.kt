@@ -13,7 +13,8 @@ class AnimatedProgressBar @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr), DrawingView {
 
-    private var shouldStartAnimation = true
+    private var progressChanged = true
+    private var animateChange = true
 
     private var lastDraw = System.currentTimeMillis()
 
@@ -79,6 +80,10 @@ class AnimatedProgressBar @JvmOverloads constructor(
             snakeDrawer = null
             progressDrawer = ProgressDrawer(this, this.attrs)
         }
+        // On a view that is already laid out nothing else would size the new drawer
+        progressDrawer?.onSizeChanged()
+        snakeDrawer?.onSizeChanged()
+        progressChanged = true
         postInvalidate()
     }
 
@@ -100,7 +105,8 @@ class AnimatedProgressBar @JvmOverloads constructor(
 
     fun setProgress(progress: Int, animate: Boolean) {
         attrs.progress = progress.toFloat()
-        shouldStartAnimation = animate
+        animateChange = animate
+        progressChanged = true
         postInvalidate()
     }
 
@@ -108,11 +114,11 @@ class AnimatedProgressBar @JvmOverloads constructor(
         attrs.maxProgress = maxProgress.toFloat()
     }
 
-    private fun startAnimation() {
-        shouldStartAnimation = false
-        trackDrawer?.startAnimation(attrs.getProgressNormalized())
-        progressDrawer?.startAnimation(attrs.getProgressNormalized())
-        snakeDrawer?.startAnimation(attrs.getProgressNormalized())
+    private fun showProgress() {
+        progressChanged = false
+        trackDrawer?.showProgress(attrs.getProgressNormalized(), animateChange)
+        progressDrawer?.showProgress(attrs.getProgressNormalized(), animateChange)
+        snakeDrawer?.showProgress(attrs.getProgressNormalized(), animateChange)
     }
 
     //TODO hide from outside
@@ -162,8 +168,8 @@ class AnimatedProgressBar @JvmOverloads constructor(
         super.onDraw(canvas)
         val time = System.currentTimeMillis() - lastDraw
 //        Log.i("customView", "Previous draw: $time${if (time > 25) "<----------------" else ""}")
-        if (shouldStartAnimation) {
-            startAnimation()
+        if (progressChanged) {
+            showProgress()
         }
 
         lastDraw = System.currentTimeMillis()
