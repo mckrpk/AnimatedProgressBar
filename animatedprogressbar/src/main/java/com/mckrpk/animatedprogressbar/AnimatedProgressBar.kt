@@ -80,6 +80,10 @@ class AnimatedProgressBar @JvmOverloads constructor(
             snakeDrawer = null
             progressDrawer = ProgressDrawer(this, this.attrs)
         }
+        // On a view that is already laid out nothing else would size the new drawer
+        progressDrawer?.onSizeChanged()
+        snakeDrawer?.onSizeChanged()
+        progressChanged = true
         postInvalidate()
     }
 

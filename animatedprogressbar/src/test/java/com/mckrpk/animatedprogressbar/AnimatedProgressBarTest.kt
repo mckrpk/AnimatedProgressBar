@@ -167,6 +167,31 @@ class AnimatedProgressBarTest {
         it.assertDrawn(track = 400, progress = 200)
     }
 
+    @Test
+    fun `style change on a drawn view keeps progress set without animation`() = forEachStyle {
+        it.resize(400)
+        it.setProgress(50, false)
+        it.render()
+
+        AnimatedProgressBar.Style.values().forEach { style ->
+            it.setProgressStyle(style)
+            it.assertDrawn(track = 400, progress = 200)
+        }
+    }
+
+    @Test
+    fun `style change on a drawn view replays the animation`() = forEachStyle {
+        it.resize(400)
+        it.setProgress(50)
+        it.animate(2 * DURATION)
+
+        AnimatedProgressBar.Style.values().forEach { style ->
+            it.setProgressStyle(style)
+            it.animate(2 * DURATION)
+            it.assertDrawn(track = 400, progress = 200)
+        }
+    }
+
     private companion object {
         const val DURATION = 1000
         const val FRAME = 16
