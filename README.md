@@ -18,7 +18,7 @@ Add the View artifact to your app module. It supports API 14 and up and has no C
 
 ```groovy
 dependencies {
-  implementation 'io.github.mckrpk:AnimatedProgressBar:1.2.0'
+  implementation 'io.github.mckrpk:AnimatedProgressBar:1.2.1'
 }
 ```
 
@@ -28,7 +28,7 @@ Add the Compose artifact to your Compose-enabled app module. Gradle selects the 
 
 ```groovy
 dependencies {
-  implementation 'io.github.mckrpk:AnimatedProgressBar-compose:1.2.0'
+  implementation 'io.github.mckrpk:AnimatedProgressBar-compose:1.2.1'
 }
 ```
 
@@ -40,7 +40,7 @@ Add the same artifact to `commonMain` of your Compose Multiplatform module. It s
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.mckrpk:AnimatedProgressBar-compose:1.2.0")
+            implementation("io.github.mckrpk:AnimatedProgressBar-compose:1.2.1")
         }
     }
 }
