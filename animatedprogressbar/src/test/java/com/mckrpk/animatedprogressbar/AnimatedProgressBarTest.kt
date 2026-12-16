@@ -192,6 +192,17 @@ class AnimatedProgressBarTest {
         }
     }
 
+    @Test
+    fun `progress color change is drawn`() = forEachStyle {
+        it.setProgressTipEnabled(false)
+        it.resize(400)
+        it.setProgress(50, false)
+        it.render()
+
+        it.setProgressColor(Color.BLUE)
+        assertEquals("progress", 200f, it.render().rightEdge(Color.BLUE).toFloat(), 2f)
+    }
+
     private companion object {
         const val DURATION = 1000
         const val FRAME = 16

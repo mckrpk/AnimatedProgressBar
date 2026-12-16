@@ -19,6 +19,7 @@ internal class ViewProperties(attrs: TypedArray, context: Context) {
         set(value) {
             field = value
             progressPaint.color = value
+            snakePaint.color = value
         }
     var trackColor: Int = 0
         set(value) {
